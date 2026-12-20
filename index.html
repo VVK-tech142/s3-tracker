@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title> S^3 Tracker </title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for the 8 Themes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,700;1,400&family=Merriweather:wght@400;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap"
+        rel="stylesheet" />
+    <!-- Vega, Vega-Lite v5, and vega-embed -->
+    <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #00939c 0%, #0d9488 45%, #16a06e 100%);
+            --surface: rgba(10, 29, 38, 0.94);
+            --surface-alt: rgba(18, 43, 56, 0.9);
+            --border: rgba(255, 255, 255, 0.14);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #14b8a6;
+            --accent-gradient: linear-gradient(135deg, #00b4be 0%, #16a34a 100%);
+            --accent-soft: rgba(20, 184, 166, 0.18);
+            --accent-text: #062126;
+            --warning-bg: rgba(245, 158, 11, 0.14);
+            --warning-border: rgba(245, 158, 11, 0.45);
+            --warning-text: #fde68a;
+            --font-body: 'Inter', sans-serif;
+            --font-heading: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            min-height: 100vh;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text);
+            font-family: var(--font-body);
+            transition: background 0.35s ease, color 0.25s ease;
+            margin: 0;
+        }
+
+        h1,
+        h2,
+        h3,
+        .font-heading {
+            font-family: var(--font-heading);
+        }
+
+        .card {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .surface-alt {
+            background-color: var(--surface-alt);
+            border-color: var(--border);
+            color: var(--text);
+        }
+
+        .text-muted {
+            color: var(--text-muted);
+        }
+
+        .btn-accent {
+            background: var(--accent-gradient);
+            color: var(--accent-text);
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-accent:hover {
+            filter: brightness(1.08);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn-accent:active {
+            transform: scale(0.98);
+        }
+
+        .btn-soft {
+            background-color: var(--accent-soft);
+            color: var(--accent);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-soft:hover {
+            border-color: var(--accent);
+        }
+
+        .theme-swatch {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .theme-swatch:hover {
+            transform: translateY(-2px);
+        }
+
+        .theme-swatch.active {
+            border-color: #ffffff;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45), 0 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .warning-callout {
+            background-color: var(--warning-bg);
+            border: 1px solid var(--warning-border);
+            color: var(--warning-text);
+        }
+
+        /* Style Vega-Lite embedded parameter bindings nicely */
+        #vis .vega-bindings {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            background-color: var(--surface-alt);
+            border: 1px solid var(--border);
+            font-size: 0.875rem;
+            color: var(--text);
+        }
+
+        #vis .vega-bind {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        #vis .vega-bind-name {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        #vis select,
+        #vis input[type="range"] {
+            accent-color: var(--accent);
+        }
+
+        #vis select {
+            background-color: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        #vis .vega-embed {
+            width: 100%;
+        }
+
+        /* Toast message box */
+        #toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 100;
+            transform: translateY(150%);
+            opacity: 0;
+            transition: transform 0.25s ease, opacity 0.25s ease;
+        }
+
+        #toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        textarea,
+        input,
+        select {
+            font-family: inherit;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen antialiased">
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Header -->
+        <header class="card rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-sm"
+                    style="background: var(--accent-gradient); color: var(--accent-text);">
+                    <!-- Chart SVG Icon -->
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 15v-4m5 4V7m5 8v-6" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight"> S <sup> 3 </sup> Tracker  </h1>
+                    <p class="text-sm text-muted mt-0.5">
+                        Structured AI parsing, interactive Vega-Lite v5 charts, live gradient themes & goal tracking.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Preset Dataset Tabs -->
+            <div class="flex flex-wrap gap-2" id="presetTabs">
+                <button data-preset="habits"
+                    class="preset-btn px-4 py-2 rounded-full text-sm font-semibold btn-accent cursor-pointer">
+                    Weekly Time Breakdown
+                </button>
+                <button data-preset="fitness"
+                    class="preset-btn px-4 py-2 rounded-full text-sm font-medium surface-alt border cursor-pointer hover:opacity-90">
+                    Fitness / Gaming Log
+                </button>
+            </div>
+        </header>
+
+        <!-- 8 "Aa" Full-Background Gradient Theme Switcher Bar -->
+        <section class="card rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">Choose Full-Page Gradient Theme
+                </h2>
+                <span id="activeThemeLabel" class="text-xs font-semibold px-3 py-1 rounded-full btn-soft">Ocean
+                    Emerald</span>
+            </div>
+            <div id="themeGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </section>
+
+        <!-- Main Dashboard Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Left Column: Goal Bar, Quote Card, Paste Messy Notes -->
+            <aside class="lg:col-span-4 space-y-6">
+
+                <!-- Goal Percentage Bar Card -->
+                <div class="card rounded-2xl p-5 shadow-sm space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h2 id="goalTitle" class="text-base font-bold">Weekly Study Goal</h2>
+                            <p class="text-xs text-muted mt-0.5">Live progress from your active dataset</p>
+                        </div>
+                        <span id="goalPercentBadge"
+                            class="text-sm font-bold px-2.5 py-1 rounded-full btn-soft">86%</span>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm font-medium">
+                            <span id="goalCurrentText">21.5 hrs completed</span>
+                            <span id="goalTargetText" class="text-muted">Target: 25 hrs</span>
+                        </div>
+                        <div class="w-full h-3.5 rounded-full overflow-hidden surface-alt border">
+                            <div id="goalProgressBar" class="h-full rounded-full transition-all duration-500 ease-out"
+                                style="width: 86%; background: var(--accent-gradient);"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-1">
+                        <label for="goalTargetInput" class="text-xs font-medium text-muted shrink-0">Edit
+                            target:</label>
+                        <input id="goalTargetInput" type="number" min="1" step="1" value="25"
+                            class="w-24 px-2.5 py-1.5 text-sm rounded-lg surface-alt border focus:outline-none focus:ring-2"
+                            style="--tw-ring-color: var(--accent);" />
+                        <span id="goalUnitLabel" class="text-xs text-muted">hrs</span>
+                    </div>
+                </div>
+
+                <!-- Daily Motivational Quote Card -->
+                <div class="card rounded-2xl p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-base font-bold">Daily Motivation</h2>
+                        <select id="personaSelect"
+                            class="text-xs font-medium px-2.5 py-1.5 rounded-lg surface-alt border cursor-pointer focus:outline-none">
+                            <option value="Cristiano Ronaldo">Cristiano Ronaldo</option>
+                            <option value="Kobe Bryant">Kobe Bryant</option>
+                            <option value="Serena Williams">Serena Williams</option>
+                            <option value="Albert Einstein">Albert Einstein</option>
+                            <option value="Marcus Aurelius">Marcus Aurelius</option>
+                        </select>
+                    </div>
+
+                    <blockquote class="p-4 rounded-xl surface-alt border space-y-2">
+                        <p id="quoteText" class="text-sm leading-relaxed italic font-medium">
+                            "Talent without working hard is nothing."
+                        </p>
+                        <footer id="quoteAuthor" class="text-xs font-semibold text-muted">— Cristiano Ronaldo</footer>
+                    </blockquote>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button id="newQuoteBtn"
+                            class="flex-1 px-3 py-2 rounded-xl text-xs font-semibold surface-alt border cursor-pointer hover:opacity-90">
+                            New Quote
+                        </button>
+                        <button id="geminiQuoteBtn"
+                            class="flex-1 px-3 py-2 rounded-xl text-xs font-semibold btn-accent cursor-pointer flex items-center justify-center gap-1.5">
+                            <span>Generate Custom Quote</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Paste Messy Notes -> Parse with Gemini (or Local Smart Fallback) -->
+                <div class="card rounded-2xl p-5 space-y-3.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold">Paste Messy Notes</h2>
+                            <p class="text-xs text-muted mt-0.5">
+                                Drop rough daily study, sleep, screen-time, or workout logs. Uses Gemini when an API key
+                                is set, or our smart local parser offline.
+                            </p>
+                        </div>
+                        <button id="toggleApiKeyBtn" type="button"
+                            class="text-[11px] font-semibold px-2.5 py-1 rounded-full btn-soft shrink-0 cursor-pointer"
+                            title="Set optional Gemini API Key">
+                            API Key
+                        </button>
+                    </div>
+
+                    <!-- Optional Collapsible Gemini API Key Box -->
+                    <div id="apiKeyPanel" class="hidden p-3 rounded-xl surface-alt border space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="geminiApiKeyInput" class="text-xs font-semibold">Gemini API Key (saved
+                                locally)</label>
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer"
+                                class="text-[11px] underline text-muted hover:text-white">
+                                Get free key ↗
+                            </a>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="geminiApiKeyInput" type="password" placeholder="AIza..."
+                                class="flex-1 px-2.5 py-1.5 rounded-lg text-xs surface-alt border focus:outline-none focus:ring-2"
+                                style="--tw-ring-color: var(--accent);" />
+                            <button id="saveApiKeyBtn" type="button"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent cursor-pointer shrink-0">
+                                Save
+                            </button>
+                        </div>
+                    </div>
+
+                    <textarea id="messyNotesInput" rows="4"
+                        placeholder="Example: Mon slept 7h, studied 4h math, scrolled 2h. Tue slept 5.5h, studied 6h, scrolled 3h. Wed worked out 1.5h, cardio 0.5h, gaming 2h..."
+                        class="w-full p-3 rounded-xl text-sm surface-alt border focus:outline-none focus:ring-2 resize-y"
+                        style="--tw-ring-color: var(--accent);"></textarea>
+
+                    <button id="parseNotesBtn"
+                        class="w-full px-4 py-2.5 rounded-xl text-sm font-semibold btn-accent cursor-pointer flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        <span id="parseNotesBtnText">Parse with Gemini</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Right Column: Chart, View Switcher, Data Warning, Chat Edit -->
+            <main class="lg:col-span-8 space-y-6">
+
+                <!-- Vega-Lite Chart Card -->
+                <section class="card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h2 id="chartTitleHeading" class="text-lg font-bold">Weekly Time Breakdown</h2>
+                            <p class="text-xs text-muted">
+                                Powered by Vega-Lite v5 • Click any legend item or bar to highlight, or use the widgets
+                                below.
+                            </p>
+                        </div>
+
+                        <!-- Multi-Chart View Switcher -->
+                        <div class="flex flex-wrap gap-1.5" id="viewSwitcher">
+                            <button data-view="grouped"
+                                class="view-btn px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent cursor-pointer">
+                                Grouped Bar
+                            </button>
+                            <button data-view="layered"
+                                class="view-btn px-3 py-1.5 rounded-lg text-xs font-medium surface-alt border cursor-pointer">
+                                Layered (+ Avg)
+                            </button>
+                            <button data-view="line"
+                                class="view-btn px-3 py-1.5 rounded-lg text-xs font-medium surface-alt border cursor-pointer">
+                                Line Trend
+                            </button>
+                            <button data-view="facet"
+                                class="view-btn px-3 py-1.5 rounded-lg text-xs font-medium surface-alt border cursor-pointer">
+                                Faceted Panels
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Chart Container -->
+                    <div class="w-full overflow-x-auto rounded-xl p-2 sm:p-3 surface-alt border">
+                        <div id="vis" class="w-full min-h-[360px] flex flex-col items-center justify-center"></div>
+                    </div>
+
+                    <!-- Built-in Data Warning Callout -->
+                    <div id="dataWarningCallout"
+                        class="warning-callout rounded-xl p-3.5 flex items-start gap-3 text-sm">
+                        <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                            stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                        </svg>
+                        <div>
+                            <span class="font-bold">Data Warning:</span>
+                            <span id="dataWarningText">
+                                Thursday Sleep dipped to 6.0 hrs while Saturday Scroll/Screen time peaked at 6.5 hrs —
+                                watch the weekend balance!
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Follow-up Chat Edit Bar -->
+                    <div class="pt-2 space-y-2.5">
+                        <form id="chatEditForm" class="flex flex-col sm:flex-row gap-2">
+                            <input id="chatEditInput" type="text"
+                                placeholder='Follow-up edit (e.g., "sort bars highest to lowest", "highlight over 6 hours in coral", "add a goal line at 8")'
+                                class="flex-1 px-4 py-2.5 rounded-xl text-sm surface-alt border focus:outline-none focus:ring-2"
+                                style="--tw-ring-color: var(--accent);" />
+                            <button id="chatEditBtn" type="submit"
+                                class="px-5 py-2.5 rounded-xl text-sm font-semibold btn-accent cursor-pointer shrink-0">
+                                Apply Edit
+                            </button>
+                        </form>
+
+                        <!-- Quick-click suggestion chips -->
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button"
+                                class="chip-btn text-xs px-3 py-1.5 rounded-full btn-soft cursor-pointer"
+                                data-cmd="sort bars highest to lowest">
+                                Sort highest to lowest
+                            </button>
+                            <button type="button"
+                                class="chip-btn text-xs px-3 py-1.5 rounded-full btn-soft cursor-pointer"
+                                data-cmd="highlight anything over 6 hours in coral">
+                                Highlight &gt; 6 hrs in coral
+                            </button>
+                            <button type="button"
+                                class="chip-btn text-xs px-3 py-1.5 rounded-full btn-soft cursor-pointer"
+                                data-cmd="switch to line chart">
+                                Switch to line chart
+                            </button>
+                            <button type="button"
+                                class="chip-btn text-xs px-3 py-1.5 rounded-full btn-soft cursor-pointer"
+                                data-cmd="add a goal line at 8">
+                                Add goal line at 8
+                            </button>
+                            <button type="button"
+                                class="chip-btn text-xs px-3 py-1.5 rounded-full surface-alt border cursor-pointer"
+                                data-cmd="reset chart">
+                                Reset edits
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Non-blocking Toast Notification -->
+    <div id="toast" class="card rounded-xl px-4 py-3 shadow-lg text-sm font-medium flex items-center gap-2 border">
+        <span id="toastText">Copied!</span>
+    </div>
+
+    <script>
+        // =========================================================
+        // 1. 8 FULL-BACKGROUND GRADIENT THEMES ("Aa" Swatch Cards)
+        // =========================================================
+        const THEMES = [
+            {
+                id: 'ocean-emerald',
+                name: 'Ocean Emerald',
+                fontBody: "'Inter', sans-serif",
+                fontHeading: "'Inter', sans-serif",
+                bgGradient: 'linear-gradient(135deg, #00939c 0%, #0d9488 45%, #16a06e 100%)',
+                surface: 'rgba(10, 29, 38, 0.94)',
+                surfaceAlt: 'rgba(18, 43, 56, 0.92)',
+                border: 'rgba(255, 255, 255, 0.14)',
+                text: '#f8fafc',
+                textMuted: '#94a3b8',
+                accent: '#2dd4bf',
+                accentGradient: 'linear-gradient(135deg, #00b4be 0%, #16a34a 100%)',
+                accentSoft: 'rgba(45, 212, 191, 0.16)',
+                accentText: '#052226',
+                warningBg: 'rgba(245, 158, 11, 0.14)',
+                warningBorder: 'rgba(245, 158, 11, 0.45)',
+                warningText: '#fde68a',
+                chartRange: ['#2dd4bf', '#60a5fa', '#fbbf24'],
+                vegaBg: 'transparent',
+                vegaAxis: '#e2e8f0',
+                vegaGrid: 'rgba(255, 255, 255, 0.12)'
+            },
+            {
+                id: 'midnight-violet',
+                name: 'Midnight Violet',
+                fontBody: "'Space Grotesk', sans-serif",
+                fontHeading: "'Space Grotesk', sans-serif",
+                bgGradient: 'linear-gradient(135deg, #1e1b4b 0%, #6d28d9 55%, #a21caf 100%)',
+                surface: 'rgba(19, 17, 38, 0.94)',
+                surfaceAlt: 'rgba(34, 28, 66, 0.92)',
+                border: 'rgba(255, 255, 255, 0.14)',
+                text: '#f5f3ff',
+                textMuted: '#c4b5fd',
+                accent: '#c084fc',
+                accentGradient: 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%)',
+                accentSoft: 'rgba(192, 132, 252, 0.18)',
+                accentText: '#140b29',
+                warningBg: 'rgba(251, 191, 36, 0.14)',
+                warningBorder: 'rgba(251, 191, 36, 0.45)',
+                warningText: '#fde68a',
+                chartRange: ['#a78bfa', '#f472b6', '#38bdf8'],
+                vegaBg: 'transparent',
+                vegaAxis: '#ede9fe',
+                vegaGrid: 'rgba(255, 255, 255, 0.12)'
+            },
+            {
+                id: 'sunset-ember',
+                name: 'Sunset Ember',
+                fontBody: "'Outfit', sans-serif",
+                fontHeading: "'Outfit', sans-serif",
+                bgGradient: 'linear-gradient(135deg, #e11d48 0%, #ea580c 50%, #f59e0b 100%)',
+                surface: 'rgba(28, 20, 24, 0.94)',
+                surfaceAlt: 'rgba(46, 30, 35, 0.92)',
+                border: 'rgba(255, 255, 255, 0.14)',
+                text: '#fff7ed',
+                textMuted: '#fdba74',
+                accent: '#fb923c',
+                accentGradient: 'linear-gradient(135deg, #f43f5e 0%, #f59e0b 100%)',
+                accentSoft: 'rgba(251, 146, 60, 0.18)',
+                accentText: '#1c0f0a',
+                warningBg: 'rgba(254, 240, 138, 0.14)',
+                warningBorder: 'rgba(250, 204, 21, 0.45)',
+                warningText: '#fef08a',
+                chartRange: ['#fb7185', '#fb923c', '#facc15'],
+                vegaBg: 'transparent',
+                vegaAxis: '#ffedd5',
+                vegaGrid: 'rgba(255, 255, 255, 0.12)'
+            },
+            {
+                id: 'arctic-sapphire',
+                name: 'Arctic Sapphire',
+                fontBody: "'Plus Jakarta Sans', sans-serif",
+                fontHeading: "'Plus Jakarta Sans', sans-serif",
+                bgGradient: 'linear-gradient(135deg, #1d4ed8 0%, #0284c7 55%, #06b6d4 100%)',
+                surface: 'rgba(9, 21, 41, 0.94)',
+                surfaceAlt: 'rgba(17, 36, 68, 0.92)',
+                border: 'rgba(255, 255, 255, 0.14)',
+                text: '#f0f9ff',
+                textMuted: '#7dd3fc',
+                accent: '#38bdf8',
+                accentGradient: 'linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%)',
+                accentSoft: 'rgba(56, 189, 248, 0.18)',
+                accentText: '#081b33',
+                warningBg: 'rgba(251, 191, 36, 0.14)',
+                warningBorder: 'rgba(251, 191, 36, 0.45)',
+                warningText: '#fde68a',
+                chartRange: ['#38bdf8', '#818cf8', '#2dd4bf'],
+                vegaBg: 'transparent',
+                vegaAxis: '#e0f2fe',
+                vegaGrid: 'rgba(255, 255, 255, 0.12)'
+            },
+            {
+                id: 'forest-moss',
+                name: 'Forest Moss',
+                fontBody: "'Lora', serif",
+                fontHeading: "'Lora', serif",
+                bgGradient: 'linear-gradient(135deg, #064e3b 0%, #15803d 55%, #4d7c0f 100%)',
+                surface: 'rgba(7, 28, 22, 0.94)',
+                surfaceAlt: 'rgba(15, 46, 36, 0.92)',
+                border: 'rgba(255, 255, 255, 0.14)',
+                text: '#ecfdf5',
+                textMuted: '#86efac',
+                accent: '#4ade80',
+                accentGradient: 'linear-gradient(135deg, #10b981 0%, #84cc16 100%)',
+                accentSoft: 'rgba(74, 222, 128, 0.18)',
+                accentText: '#052414',
+                warningBg: 'rgba(253, 224, 71, 0.14)',
+                warningBorder: 'rgba(250, 204, 21, 0.45)',
+                warningText: '#fef08a',
+                chartRange: ['#4ade80', '#a3e635', '#fbbf24'],
+                vegaBg: 'transparent',
+                vegaAxis: '#d1fae5',
+                vegaGrid: 'rgba(255, 255, 255, 0.12)'
+            },
+            {
+                id: 'royal-berry',
+                name: 'Royal Berry',
+                fontBody: "'DM Sans', sans-serif",
+                fontHeading: "'DM Sans', sans-serif",
+                bgGradient: 'linear-gradient(135deg, #4c1d95 0%, #86198f 50%, #be185d 100%)',
+                surface: 'rgba(26, 14, 36, 0.94)',
+                surfaceAlt: 'rgba(46, 22, 61, 0.92)',
+                border: 'rgba(255, 255, 255, 0.14)',
+                text: '#fdf2f8',
+                textMuted: '#f9a8d4',
+                accent: '#f472b6',
+                accentGradient: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
+                accentSoft: 'rgba(244, 114, 182, 0.18)',
+                accentText: '#26091e',
+                warningBg: 'rgba(253, 224, 71, 0.14)',
+                warningBorder: 'rgba(250, 204, 21, 0.45)',
+                warningText: '#fde68a',
+                chartRange: ['#e879f9', '#fb7185', '#60a5fa'],
+                vegaBg: 'transparent',
+                vegaAxis: '#fce7f3',
+                vegaGrid: 'rgba(255, 255, 255, 0.12)'
+            },
+            {
+                id: 'obsidian-mono',
+                name: 'Obsidian Mono',
+                fontBody: "'Merriweather', serif",
+                fontHeading: "'Merriweather', serif",
+                bgGradient: 'linear-gradient(135deg, #18181b 0%, #27272a 50%, #3f3f46 100%)',
+                surface: 'rgba(9, 9, 11, 0.94)',
+                surfaceAlt: 'rgba(24, 24, 27, 0.92)',
+                border: 'rgba(255, 255, 255, 0.16)',
+                text: '#fafafa',
+                textMuted: '#a1a1aa',
+                accent: '#e4e4e7',
+                accentGradient: 'linear-gradient(135deg, #f4f4f5 0%, #a1a1aa 100%)',
+                accentSoft: 'rgba(228, 228, 231, 0.14)',
+                accentText: '#09090b',
+                warningBg: 'rgba(244, 244, 245, 0.1)',
+                warningBorder: 'rgba(244, 244, 245, 0.35)',
+                warningText: '#e4e4e7',
+                chartRange: ['#f4f4f5', '#a1a1aa', '#71717a'],
+                vegaBg: 'transparent',
+                vegaAxis: '#e4e4e7',
+                vegaGrid: 'rgba(255, 255, 255, 0.12)'
+            },
+            {
+                id: 'golden-dusk',
+                name: 'Golden Dusk',
+                fontBody: "'Playfair Display', serif",
+                fontHeading: "'Playfair Display', serif",
+                bgGradient: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 45%, #b45309 100%)',
+                surface: 'rgba(18, 21, 31, 0.94)',
+                surfaceAlt: 'rgba(30, 35, 52, 0.92)',
+                border: 'rgba(255, 255, 255, 0.14)',
+                text: '#fffbeb',
+                textMuted: '#fcd34d',
+                accent: '#fbbf24',
+                accentGradient: 'linear-gradient(135deg, #38bdf8 0%, #f59e0b 100%)',
+                accentSoft: 'rgba(251, 191, 36, 0.18)',
+                accentText: '#141724',
+                warningBg: 'rgba(245, 158, 11, 0.16)',
+                warningBorder: 'rgba(251, 191, 36, 0.45)',
+                warningText: '#fde68a',
+                chartRange: ['#fbbf24', '#38bdf8', '#fb923c'],
+                vegaBg: 'transparent',
+                vegaAxis: '#fef3c7',
+                vegaGrid: 'rgba(255, 255, 255, 0.12)'
+            }
+        ];
+
+        // =========================================================
+        // 2. PRESET DATASETS
+        // =========================================================
+        const PRESETS = {
+            habits: {
+                title: 'Weekly Time Breakdown',
+                xField: 'day',
+                xTitle: 'Day of Week',
+                xSort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                seriesField: 'activity',
+                yField: 'hours',
+                yTitle: 'Hours',
+                yDomain: [0, 12],
+                goalLabel: 'Weekly Study Goal',
+                goalCategory: 'Study',
+                goalTarget: 25,
+                goalUnit: 'hrs',
+                sliderMax: 8,
+                warning:
+                    'Thursday Sleep dipped to 6.0 hrs while Saturday Scroll/Screen time peaked at 6.5 hrs — watch the weekend balance!',
+                values: [
+                    { day: 'Mon', activity: 'Sleep', hours: 7.5 },
+                    { day: 'Mon', activity: 'Study', hours: 3.0 },
+                    { day: 'Mon', activity: 'Scroll/Screen time', hours: 4.0 },
+                    { day: 'Tue', activity: 'Sleep', hours: 6.5 },
+                    { day: 'Tue', activity: 'Study', hours: 4.5 },
+                    { day: 'Tue', activity: 'Scroll/Screen time', hours: 3.5 },
+                    { day: 'Wed', activity: 'Sleep', hours: 8.0 },
+                    { day: 'Wed', activity: 'Study', hours: 3.5 },
+                    { day: 'Wed', activity: 'Scroll/Screen time', hours: 2.5 },
+                    { day: 'Thu', activity: 'Sleep', hours: 6.0 },
+                    { day: 'Thu', activity: 'Study', hours: 5.0 },
+                    { day: 'Thu', activity: 'Scroll/Screen time', hours: 4.5 },
+                    { day: 'Fri', activity: 'Sleep', hours: 7.0 },
+                    { day: 'Fri', activity: 'Study', hours: 2.0 },
+                    { day: 'Fri', activity: 'Scroll/Screen time', hours: 5.5 },
+                    { day: 'Sat', activity: 'Sleep', hours: 9.0 },
+                    { day: 'Sat', activity: 'Study', hours: 1.0 },
+                    { day: 'Sat', activity: 'Scroll/Screen time', hours: 6.5 },
+                    { day: 'Sun', activity: 'Sleep', hours: 8.5 },
+                    { day: 'Sun', activity: 'Study', hours: 2.5 },
+                    { day: 'Sun', activity: 'Scroll/Screen time', hours: 5.0 }
+                ]
+            },
+            fitness: {
+                title: 'Fitness & Gaming Log (hrs)',
+                xField: 'day',
+                xTitle: 'Day of Week',
+                xSort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                seriesField: 'activity',
+                yField: 'hours',
+                yTitle: 'Hours',
+                yDomain: [0, 6],
+                goalLabel: 'Weekly Workout Goal',
+                goalCategory: 'Workout',
+                goalTarget: 10,
+                goalUnit: 'hrs',
+                sliderMax: 4,
+                warning:
+                    'Great consistency on Workout days, though Friday Gaming peaked at 4.5 hrs with zero cardio.',
+                values: [
+                    { day: 'Mon', activity: 'Workout', hours: 1.5 },
+                    { day: 'Mon', activity: 'Cardio', hours: 0.5 },
+                    { day: 'Mon', activity: 'Gaming', hours: 1.5 },
+                    { day: 'Tue', activity: 'Workout', hours: 1.0 },
+                    { day: 'Tue', activity: 'Cardio', hours: 1.0 },
+                    { day: 'Tue', activity: 'Gaming', hours: 2.0 },
+                    { day: 'Wed', activity: 'Workout', hours: 0.5 },
+                    { day: 'Wed', activity: 'Cardio', hours: 0.5 },
+                    { day: 'Wed', activity: 'Gaming', hours: 2.5 },
+                    { day: 'Thu', activity: 'Workout', hours: 1.5 },
+                    { day: 'Thu', activity: 'Cardio', hours: 0.5 },
+                    { day: 'Thu', activity: 'Gaming', hours: 1.0 },
+                    { day: 'Fri', activity: 'Workout', hours: 0.0 },
+                    { day: 'Fri', activity: 'Cardio', hours: 0.0 },
+                    { day: 'Fri', activity: 'Gaming', hours: 4.5 },
+                    { day: 'Sat', activity: 'Workout', hours: 2.0 },
+                    { day: 'Sat', activity: 'Cardio', hours: 1.5 },
+                    { day: 'Sat', activity: 'Gaming', hours: 3.0 },
+                    { day: 'Sun', activity: 'Workout', hours: 1.0 },
+                    { day: 'Sun', activity: 'Cardio', hours: 1.0 },
+                    { day: 'Sun', activity: 'Gaming', hours: 2.0 }
+                ]
+            }
+        };
+
+        // =========================================================
+        // 3. CURATED MOTIVATIONAL QUOTES BY PERSONA
+        // =========================================================
+        const QUOTES = {
+            'Cristiano Ronaldo': [
+                'Talent without working hard is nothing.',
+                'Your love makes me strong, your hate makes me unstoppable.',
+                'I am not a perfectionist, but I like to feel that things are done well.',
+                'Dreams are not what you see in your sleep; dreams are things which do not let you sleep.'
+            ],
+            'Kobe Bryant': [
+                'The moment you give up is the moment you let someone else win.',
+                'Great things come from hard work and perseverance. No excuses.',
+                'Rest at the end, not in the middle.',
+                'Everything negative—pressure, challenges—is all an opportunity for me to rise.'
+            ],
+            'Serena Williams': [
+                'I really think a champion is defined not by their wins, but by how they can recover when they fall.',
+                'Luck has nothing to do with it, because I have spent many, many hours on the court working for my one moment.',
+                'You have to believe in yourself when no one else does.',
+                'A champion is defined by consistency when nobody is watching.'
+            ],
+            'Albert Einstein': [
+                'In the middle of difficulty lies opportunity.',
+                'Compound interest is the eighth wonder of the world. Small daily habits compound the same way.',
+                'I have no special talent. I am only passionately curious.',
+                'Life is like riding a bicycle. To keep your balance, you must keep moving.'
+            ],
+            'Marcus Aurelius': [
+                'You have power over your mind—not outside events. Realize this, and you will find strength.',
+                'Waste no more time arguing about what a good person should be. Be one.',
+                'The impediment to action advances action. What stands in the way becomes the way.',
+                'Concentrate every minute like a Roman on doing what is in front of you with precision.'
+            ]
+        };
+
+        // =========================================================
+        // 4. APP STATE
+        // =========================================================
+        let currentTheme = THEMES[0];
+        let currentPresetKey = 'habits';
+        let activeDataset = JSON.parse(JSON.stringify(PRESETS[currentPresetKey]));
+        let currentView = 'grouped';
+        let customPatches = { sortDesc: false, highlightOver: null, goalLine: null };
+        let currentSpec = null;
+        let quoteIndex = 0;
+
+        // =========================================================
+        // 5. HELPERS (Toast, API Key storage, Gemini API)
+        // =========================================================
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toastText');
+            if (!toast || !toastText) return;
+            toastText.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3200);
+        }
+
+        function getGeminiApiKey() {
+            try {
+                return (localStorage.getItem('geminiApiKey') || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        async function callGeminiWithRetry(payload, retries = 1) {
+            const apiKey = getGeminiApiKey();
+            if (!apiKey) {
+                throw new Error('NO_API_KEY');
+            }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+            let lastErr = null;
+            for (let i = 0; i <= retries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    lastErr = err;
+                    if (i < retries) {
+                        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+                    }
+                }
+            }
+            throw lastErr;
+        }
+
+        // =========================================================
+        // 5B. SMART LOCAL FALLBACK PARSER (Works without API key)
+        // =========================================================
+        function parseNotesLocally(rawText) {
+            const text = rawText.replace(/\r/g, ' ');
+            const dateRegex = /\b\d{4}-\d{2}-\d{2}\b/g;
+            const hasDates = dateRegex.test(text);
+
+            // Split into day/date segments
+            const segments = text.split(/(?=(?:\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?\b|\b\d{4}-\d{2}-\d{2}\b))/i)
+                .map((s) => s.trim())
+                .filter((s) => s.length > 0);
+
+            const values = [];
+            const seenLabels = [];
+
+            const categoryPatterns = [
+                { label: 'Sleep', keywords: /\b(?:slept|sleep)\b/i },
+                { label: 'Study', keywords: /\b(?:studied|study|crammed|deep\s*work|reading|read)\b/i },
+                { label: 'Screen Time', keywords: /\b(?:scrolled|scrolling|scroll|screen\s*time|tiktok|netflix|binged)\b/i },
+                { label: 'Running (km)', keywords: /\b(?:ran|run|running)\b/i },
+                { label: 'Lifting (hrs)', keywords: /\b(?:lifted|lift|lifting|gym|workout)\b/i },
+                { label: 'Valorant / Gaming', keywords: /\b(?:valorant|gaming|gamed|games)\b/i }
+            ];
+
+            segments.forEach((seg) => {
+                const dateMatch = seg.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+                const dayMatch = seg.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?\b/i);
+                const dayLabel = dateMatch ? dateMatch[1] : (dayMatch ? dayMatch[1].slice(0, 3) : null);
+                if (!dayLabel) return;
+
+                const formattedLabel = dateMatch
+                    ? dayLabel
+                    : dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1).toLowerCase();
+
+                if (!seenLabels.includes(formattedLabel)) seenLabels.push(formattedLabel);
+
+                // Strip the leading day/date token so it doesn't interfere with clause numbers
+                const body = seg
+                    .replace(/^\s*(?:\d{4}-\d{2}-\d{2}|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?)\b[:\-—\s]*/i, '')
+                    .trim();
+
+                // Parse each comma/semicolon/newline-separated clause independently
+                const clauses = body.split(/[,;\n]+/).map((c) => c.trim()).filter(Boolean);
+                clauses.forEach((clause) => {
+                    const numMatch = clause.match(/(\d+(?:\.\d+)?)/);
+                    if (!numMatch) return;
+                    const val = parseFloat(numMatch[1]);
+                    if (isNaN(val)) return;
+
+                    for (const cat of categoryPatterns) {
+                        if (cat.keywords.test(clause)) {
+                            const alreadyExists = values.some(
+                                (v) => v.day === formattedLabel && v.activity === cat.label
+                            );
+                            if (!alreadyExists) {
+                                values.push({ day: formattedLabel, activity: cat.label, hours: val });
+                            }
+                            break;
+                        }
+                    }
+                });
+            });
+
+            if (values.length === 0) {
+                return {
+                    title: 'Parsed Notes Breakdown (Local Parser)',
+                    chartType: 'grouped',
+                    yTitle: 'Hours',
+                    warning: 'No numeric entries matched known categories (e.g., sleep, study, screen time, run, lift, gaming).',
+                    values: []
+                };
+            }
+
+            // Build comprehensive, data-driven warnings (missing dates, zeros, dips, spikes, outliers)
+            const warnings = [];
+            if (hasDates && seenLabels.length >= 2) {
+                const sortedDates = [...seenLabels].sort();
+                for (let i = 1; i < sortedDates.length; i++) {
+                    const prev = new Date(sortedDates[i - 1]);
+                    const curr = new Date(sortedDates[i]);
+                    const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+                    if (diffDays > 1) {
+                        warnings.push(`Missing date gap between ${sortedDates[i - 1]} and ${sortedDates[i]} (${diffDays - 1} day(s) skipped).`);
+                    }
+                }
+            }
+
+            // Group values by category for smart per-category analysis
+            const byCategory = {};
+            values.forEach((v) => {
+                if (!byCategory[v.activity]) byCategory[v.activity] = [];
+                byCategory[v.activity].push(v);
+            });
+
+            Object.entries(byCategory).forEach(([cat, items]) => {
+                if (items.length === 0) return;
+                const avg = items.reduce((sum, x) => sum + x.hours, 0) / items.length;
+                const minItem = items.reduce((a, b) => (b.hours < a.hours ? b : a), items[0]);
+                const maxItem = items.reduce((a, b) => (b.hours > a.hours ? b : a), items[0]);
+                const zeros = items.filter((x) => x.hours === 0).map((x) => x.day);
+
+                // 1. Zero / skipped days
+                if (zeros.length > 0) {
+                    warnings.push(`Zero ${cat} logged on ${zeros.join(', ')}.`);
+                }
+
+                // 2. Sleep crash / low sleep warning
+                if (/sleep/i.test(cat) && minItem.hours > 0 && minItem.hours < 6) {
+                    warnings.push(`${cat} crash on ${minItem.day} (${minItem.hours}h vs ${avg.toFixed(1)}h avg).`);
+                } else if (
+                    items.length >= 3 &&
+                    minItem.hours > 0 &&
+                    avg > 0 &&
+                    minItem.hours <= avg * 0.65
+                ) {
+                    warnings.push(`${cat} dipped sharply on ${minItem.day} (${minItem.hours} vs ${avg.toFixed(1)} avg).`);
+                }
+
+                // 3. Spike warning (screen time, gaming, or any category >= 1.45x average)
+                if (
+                    items.length >= 3 &&
+                    avg > 0 &&
+                    maxItem.hours >= avg * 1.45 &&
+                    maxItem.hours - avg >= 1.5
+                ) {
+                    warnings.push(`${cat} spiked on ${maxItem.day} (${maxItem.hours} vs ${avg.toFixed(1)} avg).`);
+                } else if (/screen|scroll|gaming|valorant/i.test(cat) && maxItem.hours >= 5) {
+                    warnings.push(`High ${cat} peak on ${maxItem.day} (${maxItem.hours}h).`);
+                }
+
+                // 4. Missing category entries on specific days
+                if (seenLabels.length >= 3 && items.length < seenLabels.length) {
+                    const presentDays = new Set(items.map((x) => x.day));
+                    const missingDays = seenLabels.filter((d) => !presentDays.has(d));
+                    if (missingDays.length > 0 && missingDays.length <= 3) {
+                        warnings.push(`No ${cat} entry recorded for ${missingDays.join(', ')}.`);
+                    }
+                }
+            });
+
+            // Fallback summary if data is super consistent with no anomalies
+            if (warnings.length === 0) {
+                const maxItem = values.reduce((a, b) => (b.hours > a.hours ? b : a), values[0]);
+                warnings.push(`Balanced log! Highest entry: ${maxItem.activity} at ${maxItem.hours} on ${maxItem.day}.`);
+            }
+
+            const hasKm = values.some((v) => v.activity.includes('(km)'));
+            return {
+                title: hasDates ? 'Parsed Date Trend (Local Parser)' : 'Parsed Notes Breakdown (Local Parser)',
+                chartType: hasDates ? 'line' : 'grouped',
+                yTitle: hasKm ? 'Hours / km' : 'Hours',
+                warning: warnings.join(' • '),
+                values
+            };
+        }
+
+        // =========================================================
+        // 6. THEME SWITCHER LOGIC (With localStorage persistence)
+        // =========================================================
+        function renderThemeSwatches() {
+            const grid = document.getElementById('themeGrid');
+            grid.innerHTML = '';
+            THEMES.forEach((t) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `theme-swatch rounded-xl p-2.5 border text-left flex flex-col justify-between gap-2 ${t.id === currentTheme.id ? 'active' : ''
+                    }`;
+                btn.style.background = t.bgGradient;
+                btn.style.borderColor = t.id === currentTheme.id ? '#ffffff' : 'rgba(255,255,255,0.2)';
+                btn.style.color = '#ffffff';
+                btn.style.fontFamily = t.fontHeading;
+                btn.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xl font-bold leading-none drop-shadow">Aa</span>
+            <span class="w-4 h-4 rounded-full border border-white/40 shadow-sm" style="background:${t.surface}"></span>
+          </div>
+          <span class="text-[11px] font-semibold truncate drop-shadow" style="font-family: 'Inter', sans-serif;">${t.name}</span>
+        `;
+                btn.addEventListener('click', () => applyTheme(t, true));
+                grid.appendChild(btn);
+            });
+        }
+
+        function applyTheme(theme, save = false) {
+            currentTheme = theme;
+            if (save) {
+                try {
+                    localStorage.setItem('vegaTrackerThemeId', theme.id);
+                } catch (e) { }
+            }
+            const root = document.documentElement;
+            root.style.setProperty('--bg-gradient', theme.bgGradient);
+            root.style.setProperty('--surface', theme.surface);
+            root.style.setProperty('--surface-alt', theme.surfaceAlt);
+            root.style.setProperty('--border', theme.border);
+            root.style.setProperty('--text', theme.text);
+            root.style.setProperty('--text-muted', theme.textMuted);
+            root.style.setProperty('--accent', theme.accent);
+            root.style.setProperty('--accent-gradient', theme.accentGradient);
+            root.style.setProperty('--accent-soft', theme.accentSoft);
+            root.style.setProperty('--accent-text', theme.accentText);
+            root.style.setProperty('--warning-bg', theme.warningBg);
+            root.style.setProperty('--warning-border', theme.warningBorder);
+            root.style.setProperty('--warning-text', theme.warningText);
+            root.style.setProperty('--font-body', theme.fontBody);
+            root.style.setProperty('--font-heading', theme.fontHeading);
+            document.getElementById('activeThemeLabel').textContent = theme.name;
+            renderThemeSwatches();
+            buildAndRenderChart();
+        }
+
+        // =========================================================
+        // 7. GOAL PERCENTAGE BAR
+        // =========================================================
+        function updateGoalBar() {
+            const cat = activeDataset.goalCategory;
+            const target = Math.max(1, parseFloat(document.getElementById('goalTargetInput').value) || activeDataset.goalTarget);
+            const total = activeDataset.values
+                .filter((d) => String(d[activeDataset.seriesField]).toLowerCase() === String(cat).toLowerCase())
+                .reduce((sum, d) => sum + (Number(d[activeDataset.yField]) || 0), 0);
+
+            const pct = Math.round((total / target) * 100);
+            const barPct = Math.min(100, Math.max(0, pct));
+
+            document.getElementById('goalTitle').textContent = activeDataset.goalLabel;
+            document.getElementById('goalCurrentText').textContent = `${total.toFixed(1)} ${activeDataset.goalUnit} completed`;
+            document.getElementById('goalTargetText').textContent = `Target: ${target} ${activeDataset.goalUnit}`;
+            document.getElementById('goalUnitLabel').textContent = activeDataset.goalUnit;
+            document.getElementById('goalPercentBadge').textContent = `${pct}%`;
+            document.getElementById('goalProgressBar').style.width = `${barPct}%`;
+        }
+
+        // =========================================================
+        // 8. VEGA-LITE v5 SPEC BUILDER & RENDERER
+        // =========================================================
+        function getUniqueSeries() {
+            return [...new Set(activeDataset.values.map((d) => d[activeDataset.seriesField]))];
+        }
+
+        function buildVegaSpec() {
+            const ds = activeDataset;
+            const series = getUniqueSeries();
+            const range = series.map((_, i) => currentTheme.chartRange[i % currentTheme.chartRange.length]);
+
+            const xSort = customPatches.sortDesc
+                ? { op: 'sum', field: ds.yField, order: 'descending' }
+                : ds.xSort;
+
+            const colorEncoding = {
+                field: ds.seriesField,
+                type: 'nominal',
+                scale: { domain: series, range: range },
+                legend: { title: null, orient: 'top', labelColor: currentTheme.vegaAxis }
+            };
+
+            const finalColor = customPatches.highlightOver !== null
+                ? {
+                    condition: {
+                        test: `datum['${ds.yField}'] > ${customPatches.highlightOver}`,
+                        value: '#ef4444'
+                    },
+                    ...colorEncoding
+                }
+                : colorEncoding;
+
+            const baseParams = [
+                {
+                    name: 'minValue',
+                    value: 0,
+                    bind: {
+                        input: 'range',
+                        min: 0,
+                        max: ds.sliderMax || 8,
+                        step: 0.5,
+                        name: `Min ${ds.yTitle}: `
+                    }
+                },
+                {
+                    name: 'selectedCategory',
+                    value: 'All',
+                    bind: {
+                        input: 'select',
+                        options: ['All', ...series],
+                        labels: ['All', ...series],
+                        name: 'Filter Category: '
+                    }
+                },
+                {
+                    name: 'highlight',
+                    select: { type: 'point', fields: [ds.seriesField] },
+                    bind: 'legend'
+                }
+            ];
+
+            const baseTransform = [
+                { filter: `datum['${ds.yField}'] >= minValue` },
+                { filter: `selectedCategory === 'All' || datum['${ds.seriesField}'] === selectedCategory` }
+            ];
+
+            const baseConfig = {
+                background: currentTheme.vegaBg,
+                view: { stroke: null },
+                axis: {
+                    labelColor: currentTheme.vegaAxis,
+                    titleColor: currentTheme.vegaAxis,
+                    gridColor: currentTheme.vegaGrid,
+                    domainColor: currentTheme.vegaGrid,
+                    labelFont: currentTheme.fontBody.replace(/'/g, '').split(',')[0],
+                    titleFont: currentTheme.fontBody.replace(/'/g, '').split(',')[0]
+                },
+                legend: {
+                    labelFont: currentTheme.fontBody.replace(/'/g, '').split(',')[0]
+                },
+                title: {
+                    color: currentTheme.text,
+                    font: currentTheme.fontHeading.replace(/'/g, '').split(',')[0],
+                    fontSize: 16
+                }
+            };
+
+            const tooltip = [
+                { field: ds.xField, title: ds.xTitle },
+                { field: ds.seriesField, title: 'Category' },
+                { field: ds.yField, title: ds.yTitle }
+            ];
+
+            const spec = {
+                $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
+                title: ds.title,
+                width: 'container',
+                height: 310,
+                data: { values: ds.values },
+                params: baseParams,
+                transform: baseTransform,
+                config: baseConfig
+            };
+
+            if (currentView === 'grouped') {
+                const layers = [
+                    {
+                        mark: {
+                            type: 'bar',
+                            cornerRadiusTopLeft: 4,
+                            cornerRadiusTopRight: 4
+                        },
+                        encoding: {
+                            x: {
+                                field: ds.xField,
+                                type: 'nominal',
+                                sort: xSort,
+                                axis: { title: ds.xTitle, labelAngle: 0 }
+                            },
+                            xOffset: { field: ds.seriesField },
+                            y: {
+                                field: ds.yField,
+                                type: 'quantitative',
+                                scale: { domain: ds.yDomain },
+                                axis: { title: ds.yTitle }
+                            },
+                            color: finalColor,
+                            opacity: {
+                                condition: { param: 'highlight', value: 1 },
+                                value: 0.28
+                            },
+                            tooltip: tooltip
+                        }
+                    }
+                ];
+
+                if (customPatches.goalLine !== null) {
+                    layers.push({
+                        mark: { type: 'rule', color: '#ef4444', strokeWidth: 2, strokeDash: [6, 4] },
+                        encoding: { y: { datum: customPatches.goalLine } }
+                    });
+                }
+
+                if (layers.length === 1) {
+                    Object.assign(spec, layers[0]);
+                } else {
+                    spec.layer = layers;
+                }
+            } else if (currentView === 'layered') {
+                spec.layer = [
+                    {
+                        mark: { type: 'bar', cornerRadiusTopLeft: 4, cornerRadiusTopRight: 4 },
+                        encoding: {
+                            x: { field: ds.xField, type: 'nominal', sort: xSort, axis: { title: ds.xTitle, labelAngle: 0 } },
+                            xOffset: { field: ds.seriesField },
+                            y: { field: ds.yField, type: 'quantitative', scale: { domain: ds.yDomain }, axis: { title: ds.yTitle } },
+                            color: finalColor,
+                            opacity: { condition: { param: 'highlight', value: 1 }, value: 0.28 },
+                            tooltip: tooltip
+                        }
+                    },
+                    {
+                        mark: { type: 'rule', color: currentTheme.accent, strokeWidth: 2.5, strokeDash: [5, 4] },
+                        encoding: {
+                            y: { aggregate: 'mean', field: ds.yField },
+                            tooltip: [{ aggregate: 'mean', field: ds.yField, title: `Average ${ds.yTitle}` }]
+                        }
+                    }
+                ];
+                if (customPatches.goalLine !== null) {
+                    spec.layer.push({
+                        mark: { type: 'rule', color: '#ef4444', strokeWidth: 2, strokeDash: [6, 4] },
+                        encoding: { y: { datum: customPatches.goalLine } }
+                    });
+                }
+            } else if (currentView === 'line') {
+                const layers = [
+                    {
+                        mark: { type: 'line', point: { size: 75 }, strokeWidth: 3 },
+                        encoding: {
+                            x: { field: ds.xField, type: 'nominal', sort: xSort, axis: { title: ds.xTitle, labelAngle: 0 } },
+                            y: { field: ds.yField, type: 'quantitative', scale: { domain: ds.yDomain }, axis: { title: ds.yTitle } },
+                            color: colorEncoding,
+                            opacity: { condition: { param: 'highlight', value: 1 }, value: 0.25 },
+                            tooltip: tooltip
+                        }
+                    }
+                ];
+                if (customPatches.goalLine !== null) {
+                    layers.push({
+                        mark: { type: 'rule', color: '#ef4444', strokeWidth: 2, strokeDash: [6, 4] },
+                        encoding: { y: { datum: customPatches.goalLine } }
+                    });
+                }
+                if (layers.length === 1) {
+                    Object.assign(spec, layers[0]);
+                } else {
+                    spec.layer = layers;
+                }
+            } else if (currentView === 'facet') {
+                delete spec.width;
+                delete spec.height;
+                spec.facet = {
+                    column: {
+                        field: ds.seriesField,
+                        type: 'nominal',
+                        title: null,
+                        header: { labelColor: currentTheme.text, labelFontWeight: 'bold', labelFontSize: 13 }
+                    }
+                };
+                spec.spec = {
+                    width: 190,
+                    height: 240,
+                    mark: { type: 'bar', cornerRadiusTopLeft: 4, cornerRadiusTopRight: 4 },
+                    encoding: {
+                        x: { field: ds.xField, type: 'nominal', sort: xSort, axis: { title: ds.xTitle, labelAngle: 0 } },
+                        y: { field: ds.yField, type: 'quantitative', scale: { domain: ds.yDomain }, axis: { title: ds.yTitle } },
+                        color: finalColor,
+                        tooltip: tooltip
+                    }
+                };
+            }
+
+            return spec;
+        }
+
+        function renderSpec(spec) {
+            currentSpec = spec;
+            document.getElementById('chartTitleHeading').textContent = activeDataset.title;
+            document.getElementById('dataWarningText').textContent = activeDataset.warning;
+
+            vegaEmbed('#vis', spec, {
+                actions: { export: true, source: false, compiled: false, editor: false },
+                renderer: 'svg'
+            }).catch((err) => {
+                console.error('Vega-Embed error:', err);
+                showToast('Could not render chart.');
+            });
+        }
+
+        function buildAndRenderChart() {
+            const spec = buildVegaSpec();
+            renderSpec(spec);
+            updateGoalBar();
+        }
+
+        // =========================================================
+        // 9. PRESET & VIEW SWITCHING
+        // =========================================================
+        function updatePresetButtons() {
+            document.querySelectorAll('.preset-btn').forEach((btn) => {
+                const active = btn.dataset.preset === currentPresetKey;
+                btn.className = active
+                    ? 'preset-btn px-4 py-2 rounded-full text-sm font-semibold btn-accent cursor-pointer'
+                    : 'preset-btn px-4 py-2 rounded-full text-sm font-medium surface-alt border cursor-pointer hover:opacity-90';
+            });
+        }
+
+        function updateViewButtons() {
+            document.querySelectorAll('.view-btn').forEach((btn) => {
+                const active = btn.dataset.view === currentView;
+                btn.className = active
+                    ? 'view-btn px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent cursor-pointer'
+                    : 'view-btn px-3 py-1.5 rounded-lg text-xs font-medium surface-alt border cursor-pointer';
+            });
+        }
+
+        document.getElementById('presetTabs').addEventListener('click', (e) => {
+            const btn = e.target.closest('.preset-btn');
+            if (!btn) return;
+            currentPresetKey = btn.dataset.preset;
+            activeDataset = JSON.parse(JSON.stringify(PRESETS[currentPresetKey]));
+            customPatches = { sortDesc: false, highlightOver: null, goalLine: null };
+            document.getElementById('goalTargetInput').value = activeDataset.goalTarget;
+            updatePresetButtons();
+            buildAndRenderChart();
+            showToast(`Loaded ${activeDataset.title}`);
+        });
+
+        document.getElementById('viewSwitcher').addEventListener('click', (e) => {
+            const btn = e.target.closest('.view-btn');
+            if (!btn) return;
+            currentView = btn.dataset.view;
+            updateViewButtons();
+            buildAndRenderChart();
+        });
+
+        document.getElementById('goalTargetInput').addEventListener('input', updateGoalBar);
+
+        // =========================================================
+        // 10. QUOTES & GEMINI CUSTOM QUOTE
+        // =========================================================
+        function displayQuote() {
+            const persona = document.getElementById('personaSelect').value;
+            const list = QUOTES[persona] || QUOTES['Cristiano Ronaldo'];
+            const q = list[quoteIndex % list.length];
+            document.getElementById('quoteText').textContent = `"${q}"`;
+            document.getElementById('quoteAuthor').textContent = `— ${persona}`;
+        }
+
+        document.getElementById('personaSelect').addEventListener('change', () => {
+            quoteIndex = 0;
+            displayQuote();
+        });
+
+        document.getElementById('newQuoteBtn').addEventListener('click', () => {
+            quoteIndex++;
+            displayQuote();
+        });
+
+        document.getElementById('geminiQuoteBtn').addEventListener('click', async () => {
+            const persona = document.getElementById('personaSelect').value;
+            const btn = document.getElementById('geminiQuoteBtn');
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+            try {
+                const payload = {
+                    contents: [{
+                        parts: [{
+                            text: `Write one short, punchy motivational quote in the style of ${persona} about consistency, focus, and tracking daily habits. Return only the quote sentence without quotation marks.`
+                        }]
+                    }]
+                };
+                const res = await callGeminiWithRetry(payload);
+                const text = res?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                if (text) {
+                    document.getElementById('quoteText').textContent = `"${text.replace(/^"|"$/g, '')}"`;
+                    document.getElementById('quoteAuthor').textContent = `— ${persona} (Gemini AI)`;
+                    showToast('Generated custom quote!');
+                } else {
+                    throw new Error('Empty response');
+                }
+            } catch (e) {
+                quoteIndex++;
+                displayQuote();
+                showToast(e.message === 'NO_API_KEY'
+                    ? 'Showing curated quote (add API Key for AI quotes).'
+                    : 'Showing curated quote (API unavailable).');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Generate Custom Quote';
+            }
+        });
+
+        // =========================================================
+        // 11. API KEY PANEL + PASTE MESSY NOTES PARSER
+        // =========================================================
+        document.getElementById('toggleApiKeyBtn').addEventListener('click', () => {
+            const panel = document.getElementById('apiKeyPanel');
+            panel.classList.toggle('hidden');
+            const input = document.getElementById('geminiApiKeyInput');
+            if (!panel.classList.contains('hidden')) {
+                input.value = getGeminiApiKey();
+                input.focus();
+            }
+        });
+
+        document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+            const val = document.getElementById('geminiApiKeyInput').value.trim();
+            try {
+                if (val) localStorage.setItem('geminiApiKey', val);
+                else localStorage.removeItem('geminiApiKey');
+            } catch (e) { }
+            document.getElementById('apiKeyPanel').classList.add('hidden');
+            showToast(val ? 'Gemini API key saved locally!' : 'API key cleared (using local parser).');
+        });
+
+        function applyParsedDataset(parsed, sourceLabel) {
+            const maxVal = Math.max(...parsed.values.map((v) => v.hours), 5);
+            activeDataset = {
+                title: parsed.title || 'Parsed Notes Tracker',
+                xField: 'day',
+                xTitle: 'Day / Label',
+                xSort: null,
+                seriesField: 'activity',
+                yField: 'hours',
+                yTitle: parsed.yTitle || 'Value',
+                yDomain: [0, Math.ceil(maxVal * 1.25)],
+                goalLabel: `Weekly ${parsed.values[0].activity} Goal`,
+                goalCategory: parsed.values[0].activity,
+                goalTarget: Math.ceil(maxVal * 3),
+                goalUnit: parsed.yTitle || 'units',
+                sliderMax: Math.ceil(maxVal),
+                warning: parsed.warning || 'Parsed successfully from your notes.',
+                values: parsed.values
+            };
+            document.getElementById('goalTargetInput').value = activeDataset.goalTarget;
+            currentView = parsed.chartType === 'line' ? 'line' : 'grouped';
+            updateViewButtons();
+            buildAndRenderChart();
+            showToast(sourceLabel);
+        }
+
+        document.getElementById('parseNotesBtn').addEventListener('click', async () => {
+            const text = document.getElementById('messyNotesInput').value.trim();
+            if (!text) {
+                showToast('Paste some messy notes first!');
+                return;
+            }
+            const btn = document.getElementById('parseNotesBtn');
+            const label = document.getElementById('parseNotesBtnText');
+            btn.disabled = true;
+            label.textContent = 'Parsing...';
+
+            try {
+                const payload = {
+                    contents: [{
+                        parts: [{
+                            text: `Parse these messy personal tracking notes into structured JSON for Vega-Lite.
+Rules:
+- Extract rows with day/label, category/activity, and numeric value.
+- Auto-pick chartType: "line" if data represents dates/time trends, otherwise "grouped".
+- Write a helpful 1-sentence dataWarning noting any outliers, missing days, or imbalances.
+Notes: ${text}`
+                        }]
+                    }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                title: { type: 'STRING' },
+                                chartType: { type: 'STRING' },
+                                yTitle: { type: 'STRING' },
+                                warning: { type: 'STRING' },
+                                values: {
+                                    type: 'ARRAY',
+                                    items: {
+                                        type: 'OBJECT',
+                                        properties: {
+                                            day: { type: 'STRING' },
+                                            activity: { type: 'STRING' },
+                                            hours: { type: 'NUMBER' }
+                                        },
+                                        required: ['day', 'activity', 'hours']
+                                    }
+                                }
+                            },
+                            required: ['title', 'chartType', 'yTitle', 'warning', 'values']
+                        }
+                    }
+                };
+
+                const res = await callGeminiWithRetry(payload);
+                const raw = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const parsed = JSON.parse(raw);
+
+                if (parsed && Array.isArray(parsed.values) && parsed.values.length > 0) {
+                    applyParsedDataset(parsed, 'Parsed with Gemini AI!');
+                } else {
+                    throw new Error('No values extracted');
+                }
+            } catch (err) {
+                // Fallback smoothly to our built-in local parser
+                const localParsed = parseNotesLocally(text);
+                if (localParsed && localParsed.values.length > 0) {
+                    const msg = err.message === 'NO_API_KEY'
+                        ? 'Parsed with smart local mode! (Add API Key for Gemini AI)'
+                        : 'Gemini unavailable — parsed with smart local mode!';
+                    applyParsedDataset(localParsed, msg);
+                } else {
+                    showToast('Could not parse notes. Add a Gemini API Key or include days like Mon/Tue and numbers.');
+                }
+            } finally {
+                btn.disabled = false;
+                label.textContent = 'Parse with Gemini';
+            }
+        });
+
+        // =========================================================
+        // 12. FOLLOW-UP CHAT EDIT BAR
+        // =========================================================
+        async function applyFollowUpEdit(cmd) {
+            const lower = cmd.toLowerCase().trim();
+            if (!lower) return;
+
+            if (lower.includes('reset')) {
+                customPatches = { sortDesc: false, highlightOver: null, goalLine: null };
+                currentView = 'grouped';
+                updateViewButtons();
+                buildAndRenderChart();
+                showToast('Reset chart edits!');
+                return;
+            }
+            if (lower.includes('sort')) {
+                customPatches.sortDesc = true;
+                buildAndRenderChart();
+                showToast('Sorted bars highest to lowest!');
+                return;
+            }
+            if (lower.includes('line chart') || lower.includes('switch to line')) {
+                currentView = 'line';
+                updateViewButtons();
+                buildAndRenderChart();
+                showToast('Switched to Line Trend view!');
+                return;
+            }
+            const highlightMatch = lower.match(/over\s+(\d+(\.\d+)?)/);
+            if (lower.includes('highlight') && highlightMatch) {
+                customPatches.highlightOver = parseFloat(highlightMatch[1]);
+                buildAndRenderChart();
+                showToast(`Highlighted values over ${customPatches.highlightOver} in red!`);
+                return;
+            }
+            const goalMatch = lower.match(/goal\s+line\s+(at\s+)?(\d+(\.\d+)?)/);
+            if (goalMatch) {
+                customPatches.goalLine = parseFloat(goalMatch[2]);
+                buildAndRenderChart();
+                showToast(`Added goal line at ${customPatches.goalLine}!`);
+                return;
+            }
+
+            const btn = document.getElementById('chatEditBtn');
+            btn.disabled = true;
+            btn.textContent = 'Updating...';
+            try {
+                const payload = {
+                    contents: [{
+                        parts: [{
+                            text: `Interpret this chart edit instruction: "${cmd}". Return JSON indicating what to update.`
+                        }]
+                    }],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                view: { type: 'STRING' },
+                                sortDesc: { type: 'BOOLEAN' },
+                                highlightOver: { type: 'NUMBER' },
+                                goalLine: { type: 'NUMBER' },
+                                message: { type: 'STRING' }
+                            }
+                        }
+                    }
+                };
+                const res = await callGeminiWithRetry(payload);
+                const patch = JSON.parse(res?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+                if (patch.view && ['grouped', 'layered', 'line', 'facet'].includes(patch.view)) {
+                    currentView = patch.view;
+                    updateViewButtons();
+                }
+                if (typeof patch.sortDesc === 'boolean') customPatches.sortDesc = patch.sortDesc;
+                if (typeof patch.highlightOver === 'number') customPatches.highlightOver = patch.highlightOver;
+                if (typeof patch.goalLine === 'number') customPatches.goalLine = patch.goalLine;
+                buildAndRenderChart();
+                showToast(patch.message || 'Applied Gemini chart edit!');
+            } catch (e) {
+                showToast(e.message === 'NO_API_KEY'
+                    ? 'Add an API Key for custom edits, or use the quick chips!'
+                    : 'Could not parse custom edit.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Apply Edit';
+            }
+        }
+
+        document.getElementById('chatEditForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chatEditInput');
+            applyFollowUpEdit(input.value);
+            input.value = '';
+        });
+
+        document.querySelectorAll('.chip-btn').forEach((chip) => {
+            chip.addEventListener('click', () => applyFollowUpEdit(chip.dataset.cmd));
+        });
+
+        // =========================================================
+        // 13. INITIALIZE ON LOAD
+        // =========================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            let savedId = null;
+            try {
+                savedId = localStorage.getItem('vegaTrackerThemeId');
+            } catch (e) { }
+            const initialTheme = THEMES.find((t) => t.id === savedId) || THEMES[0];
+            displayQuote();
+            applyTheme(initialTheme, false);
+        });
+    </script>
+</body>
+
+</html>
